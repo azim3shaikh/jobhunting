@@ -84,7 +84,6 @@ async def init_db() -> None:
         candidate,
         resume,
         job,
-        job_analysis,
         job_match,
         shortlist,
         application,

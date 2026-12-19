@@ -15,6 +15,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -63,7 +64,11 @@ class Job(Base):
     __table_args__ = (
         UniqueConstraint("source", "source_job_id", name="uq_job_source_id"),
         Index("ix_jobs_active_posted", "is_active", "posted_date"),
-        Index("ix_jobs_search", "title", "company", "description", postgresql_using="gin"),
+        Index(
+            "ix_jobs_search",
+            text("to_tsvector('english', coalesce(title, '') || ' ' || coalesce(company, '') || ' ' || coalesce(description, ''))"),
+            postgresql_using="gin",
+        ),
     )
 
     def __repr__(self) -> str:

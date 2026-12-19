@@ -133,12 +133,6 @@ async def delete_resume(
             detail="Resume not found",
         )
 
-    if resume.is_master:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete master resume. Set another resume as master first.",
-        )
-
     await db.delete(resume)
     await db.commit()
 

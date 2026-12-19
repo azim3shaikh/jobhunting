@@ -16,6 +16,12 @@ const nextConfig = {
         source: '/api/backend/:path*',
         destination: `${backendUrl}/:path*`,
       },
+      // Local-only convenience: lets http://localhost:3000/api/v1/* reach the backend.
+      // On Vercel, vercel.json rewrites handle /api/v1/* before this applies.
+      {
+        source: '/api/v1/:path*',
+        destination: `${backendUrl}/api/v1/:path*`,
+      },
     ];
   },
 };

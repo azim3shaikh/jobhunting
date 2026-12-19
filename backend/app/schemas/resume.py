@@ -15,7 +15,7 @@ class ResumeBase(BaseModel):
     """Base resume fields."""
     title: str = Field(..., min_length=1, max_length=255)
     is_master: bool = False
-    content: dict = Field(..., description="Structured resume content")
+    content: dict = Field(default_factory=dict, description="Structured resume content")
     version: int = 1
 
 
