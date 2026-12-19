@@ -51,6 +51,7 @@ async def register(
     candidate = Candidate(
         user_id=user_id,
         email=user_data.email,
+        hashed_password=get_password_hash(user_data.password),
         full_name=user_data.full_name,
     )
     db.add(candidate)
@@ -82,14 +83,14 @@ async def login(
     )
     candidate = result.scalar_one_or_none()
 
-    if not candidate:
+    if not candidate or not candidate.hashed_password or not verify_password(
+        credentials.password, candidate.hashed_password
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid credentials",
         )
 
-    # In production, verify against Supabase Auth
-    # For now, we'll create tokens directly
     tokens = create_token_pair(candidate.user_id, candidate.email)
     return TokenPair(**tokens)
 

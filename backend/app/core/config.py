@@ -1,8 +1,10 @@
 """Application configuration using Pydantic Settings."""
 
+import os
 from functools import lru_cache
 from typing import List, Optional, Union
-from pydantic import Field, field_validator
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,21 +30,53 @@ class Settings(BaseSettings):
     DATABASE_POOL_SIZE: int = Field(default=10, description="Connection pool size")
     DATABASE_MAX_OVERFLOW: int = Field(default=20, description="Max overflow connections")
 
+    @model_validator(mode="before")
+    @classmethod
+    def fill_database_url(cls, data: object) -> object:
+        if not isinstance(data, dict):
+            data = {}
+        if data.get("DATABASE_URL") or os.getenv("DATABASE_URL"):
+            return data
+        for key in (
+            "POSTGRES_URL",
+            "POSTGRES_PRISMA_URL",
+            "DATABASE_URL_UNPOOLED",
+            "POSTGRES_URL_NON_POOLING",
+        ):
+            value = data.get(key) or os.getenv(key)
+            if value:
+                data["DATABASE_URL"] = value
+                break
+        return data
+
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def normalize_database_url(cls, v: str) -> str:
         if isinstance(v, str):
             v = v.strip()
             if v.startswith("postgres://"):
-                return v.replace("postgres://", "postgresql+asyncpg://", 1)
-            if v.startswith("postgresql://"):
-                return v.replace("postgresql://", "postgresql+asyncpg://", 1)
+                v = v.replace("postgres://", "postgresql+asyncpg://", 1)
+            elif v.startswith("postgresql://"):
+                v = v.replace("postgresql://", "postgresql+asyncpg://", 1)
+            parsed = urlparse(v)
+            # asyncpg does not accept libpq query params such as sslmode/channel_binding
+            query = [
+                (key, value)
+                for key, value in parse_qsl(parsed.query, keep_blank_values=True)
+                if key.lower() not in {"sslmode", "channel_binding"}
+            ]
+            v = urlunparse(parsed._replace(query=urlencode(query)))
         return v
 
-    # Supabase
-    SUPABASE_URL: str = Field(..., description="Supabase project URL")
-    SUPABASE_ANON_KEY: str = Field(..., description="Supabase anonymous key")
-    SUPABASE_SERVICE_KEY: str = Field(..., description="Supabase service role key")
+    @property
+    def database_requires_ssl(self) -> bool:
+        host = (urlparse(self.DATABASE_URL).hostname or "").lower()
+        return host not in {"", "localhost", "127.0.0.1", "::1"}
+
+    # Supabase (optional until Supabase Auth is wired up)
+    SUPABASE_URL: str = Field(default="", description="Supabase project URL")
+    SUPABASE_ANON_KEY: str = Field(default="", description="Supabase anonymous key")
+    SUPABASE_SERVICE_KEY: str = Field(default="", description="Supabase service role key")
 
     # Ollama
     OLLAMA_BASE_URL: str = Field(default="http://localhost:11434", description="Ollama API base URL")

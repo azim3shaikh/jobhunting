@@ -22,12 +22,12 @@ async def lifespan(app: FastAPI):
     setup_logging()
     logger.info("Starting Job Agent API", env=settings.APP_ENV)
 
-    if not os.getenv("VERCEL"):
-        try:
-            await init_db()
-            logger.info("Database initialized")
-        except Exception as e:
-            logger.error("Failed to initialize database", error=str(e))
+    try:
+        await init_db()
+        logger.info("Database initialized")
+    except Exception as e:
+        logger.error("Failed to initialize database", error=str(e))
+        if not os.getenv("VERCEL"):
             raise
 
     yield

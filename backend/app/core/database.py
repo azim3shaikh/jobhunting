@@ -23,10 +23,14 @@ class Base(DeclarativeBase):
 # Use NullPool in test and serverless (Vercel) environments to avoid stale pooled connections
 _use_null_pool = settings.APP_ENV == "test" or bool(os.getenv("VERCEL"))
 
+_connect_args: dict = {"server_settings": {"timezone": "UTC"}}
+if settings.database_requires_ssl:
+    _connect_args["ssl"] = True
+
 _engine_kwargs: dict = {
     "echo": settings.DEBUG,
     "pool_pre_ping": True,
-    "connect_args": {"server_settings": {"timezone": "UTC"}},
+    "connect_args": _connect_args,
 }
 
 if _use_null_pool:
@@ -50,8 +54,21 @@ async_session_maker = async_sessionmaker(
 )
 
 
+_schema_ready = False
+
+
+async def ensure_schema() -> None:
+    """Create tables on first use, including serverless cold starts."""
+    global _schema_ready
+    if _schema_ready:
+        return
+    await init_db()
+    _schema_ready = True
+
+
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """Dependency for FastAPI to get database session."""
+    await ensure_schema()
     async with async_session_maker() as session:
         try:
             yield session
@@ -92,9 +109,17 @@ async def init_db() -> None:
         audit_log,
     )
 
+    from sqlalchemy import text
+
     async with engine.begin() as conn:
-        # Create all tables
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(
+            text("ALTER TABLE candidates ADD COLUMN IF NOT EXISTS hashed_password VARCHAR(255)")
+        )
+        await conn.execute(
+            text("CREATE UNIQUE INDEX IF NOT EXISTS ix_candidates_email ON candidates (email)")
+        )
 
 
 async def close_db() -> None:
