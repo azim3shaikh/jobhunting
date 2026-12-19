@@ -1,9 +1,18 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+// In Vercel:
+// - Server-side: BACKEND_URL is injected at runtime via service binding.
+// - Browser-side: use same-origin `/api/v1`, routed to `backend` by vercel.json rewrites.
+// Locally without `vercel dev`: set NEXT_PUBLIC_API_URL (e.g., http://localhost:8000).
+const API_BASE_URL =
+  typeof window === 'undefined'
+    ? `${process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/v1`
+    : process.env.NEXT_PUBLIC_API_URL
+      ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1`
+      : '/api/v1';
 
 export const api = axios.create({
-  baseURL: `${API_URL}/api/v1`,
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -102,7 +111,7 @@ api.interceptors.response.use(
         const refresh = getRefreshToken();
         if (!refresh) throw new Error('No refresh token');
 
-        const response = await axios.post(`${API_URL}/api/v1/auth/refresh`, {
+        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
           refresh_token: refresh,
         });
 

@@ -7,11 +7,14 @@ const nextConfig = {
   images: {
     domains: ['localhost', 'media.licdn.com', 'cdn.jsdelivr.net'],
   },
+  // For local development without `vercel dev`, rewrite /api/backend to the backend
+  // In Vercel (including `vercel dev`), top-level rewrites in vercel.json handle this
   async rewrites() {
+    const backendUrl = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
     return [
       {
         source: '/api/backend/:path*',
-        destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/:path*`,
+        destination: `${backendUrl}/:path*`,
       },
     ];
   },

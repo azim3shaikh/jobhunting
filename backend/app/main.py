@@ -1,5 +1,6 @@
 """Main FastAPI application."""
 
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,12 +22,13 @@ async def lifespan(app: FastAPI):
     setup_logging()
     logger.info("Starting Job Agent API", env=settings.APP_ENV)
 
-    try:
-        await init_db()
-        logger.info("Database initialized")
-    except Exception as e:
-        logger.error("Failed to initialize database", error=str(e))
-        raise
+    if not os.getenv("VERCEL"):
+        try:
+            await init_db()
+            logger.info("Database initialized")
+        except Exception as e:
+            logger.error("Failed to initialize database", error=str(e))
+            raise
 
     yield
 

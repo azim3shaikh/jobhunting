@@ -1,5 +1,6 @@
 """Database configuration and session management."""
 
+import os
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 from sqlalchemy.ext.asyncio import (
@@ -9,7 +10,6 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
 )
 from sqlalchemy.orm import DeclarativeBase
-from sqlalchemy import event
 from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
@@ -20,14 +20,25 @@ class Base(DeclarativeBase):
     pass
 
 
+# Use NullPool in test and serverless (Vercel) environments to avoid stale pooled connections
+_use_null_pool = settings.APP_ENV == "test" or bool(os.getenv("VERCEL"))
+
+_engine_kwargs: dict = {
+    "echo": settings.DEBUG,
+    "pool_pre_ping": True,
+    "connect_args": {"server_settings": {"timezone": "UTC"}},
+}
+
+if _use_null_pool:
+    _engine_kwargs["poolclass"] = NullPool
+else:
+    _engine_kwargs["pool_size"] = settings.DATABASE_POOL_SIZE
+    _engine_kwargs["max_overflow"] = settings.DATABASE_MAX_OVERFLOW
+
 # Create async engine
 engine: AsyncEngine = create_async_engine(
     settings.DATABASE_URL,
-    echo=settings.DEBUG,
-    pool_size=settings.DATABASE_POOL_SIZE,
-    max_overflow=settings.DATABASE_MAX_OVERFLOW,
-    pool_pre_ping=True,
-    poolclass=NullPool if settings.APP_ENV == "test" else None,
+    **_engine_kwargs,
 )
 
 # Create async session factory
@@ -90,14 +101,3 @@ async def init_db() -> None:
 async def close_db() -> None:
     """Close database connections."""
     await engine.dispose()
-
-
-# Event listeners for connection pooling
-@event.listens_for(engine.sync_engine, "connect")
-def set_postgresql_params(dbapi_connection, connection_record):
-    """Set PostgreSQL session parameters."""
-    with dbapi_connection.cursor() as cursor:
-        # Set timezone
-        cursor.execute("SET TIME ZONE 'UTC'")
-        # Enable pgvector
-        cursor.execute("SET enable_seqscan = off")

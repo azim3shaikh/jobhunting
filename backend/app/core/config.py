@@ -1,7 +1,7 @@
 """Application configuration using Pydantic Settings."""
 
 from functools import lru_cache
-from typing import List, Optional
+from typing import List, Optional, Union
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -28,6 +28,17 @@ class Settings(BaseSettings):
     DATABASE_POOL_SIZE: int = Field(default=10, description="Connection pool size")
     DATABASE_MAX_OVERFLOW: int = Field(default=20, description="Max overflow connections")
 
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def normalize_database_url(cls, v: str) -> str:
+        if isinstance(v, str):
+            v = v.strip()
+            if v.startswith("postgres://"):
+                return v.replace("postgres://", "postgresql+asyncpg://", 1)
+            if v.startswith("postgresql://"):
+                return v.replace("postgresql://", "postgresql+asyncpg://", 1)
+        return v
+
     # Supabase
     SUPABASE_URL: str = Field(..., description="Supabase project URL")
     SUPABASE_ANON_KEY: str = Field(..., description="Supabase anonymous key")
@@ -41,13 +52,16 @@ class Settings(BaseSettings):
 
     # CORS
     FRONTEND_URL: str = Field(default="http://localhost:3000", description="Frontend URL for CORS")
-    ALLOWED_ORIGINS: List[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    ALLOWED_ORIGINS: Union[str, List[str]] = Field(default_factory=lambda: ["http://localhost:3000"])
 
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod
     def parse_allowed_origins(cls, v: str | List[str]) -> List[str]:
         if isinstance(v, str):
-            return [origin.strip() for origin in v.split(",")]
+            v = v.strip()
+            if not v:
+                return ["http://localhost:3000"]
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
         return v
 
     # Job Sources
