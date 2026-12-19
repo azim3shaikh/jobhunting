@@ -1,8 +1,10 @@
 """Resume models."""
 
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 from uuid import UUID, uuid4
+
+from sqlalchemy import text
 
 from sqlalchemy import (
     Boolean,
@@ -12,7 +14,6 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
@@ -49,7 +50,13 @@ class Resume(Base):
     applications: Mapped[List["Application"]] = relationship(back_populates="resume")
 
     __table_args__ = (
-        UniqueConstraint("candidate_id", "is_master", name="uq_master_resume", postgresql_where=("is_master = true")),
+        # Only one master resume per candidate (partial unique index)
+        Index(
+            "uq_master_resume",
+            "candidate_id",
+            unique=True,
+            postgresql_where=text("is_master = true"),
+        ),
         Index("ix_resumes_candidate_master", "candidate_id", "is_master"),
     )
 

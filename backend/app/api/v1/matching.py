@@ -3,6 +3,7 @@
 from typing import List, Optional
 from uuid import UUID
 
+from app.models.candidate import Candidate
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func

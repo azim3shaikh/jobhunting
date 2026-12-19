@@ -116,12 +116,3 @@ export {
   ToastAction,
 };
 
-import { useToast as useToastHook } from '@/hooks/use-toast';
-
-export function useToast() {
-  return useToastHook();
-}
-
-export function toast(props: ToastProps & { variant?: 'default' | 'destructive' }) {
-  return useToastHook().toast(props);
-}

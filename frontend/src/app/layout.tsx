@@ -3,7 +3,7 @@ import { Inter } from 'next/font/google';
 import '@/styles/globals.css';
 import { QueryProvider } from '@/lib/query';
 import { AuthProvider } from '@/lib/auth';
-import { Toaster } from '@/components/ui/use-toast';
+import { Toaster } from '@/components/ui/toaster';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 

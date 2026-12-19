@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from typing import List
 from uuid import UUID
 
+from app.models.candidate import Candidate
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, and_, text

@@ -1,5 +1,6 @@
 """Authentication API routes."""
 
+from app.api.deps import get_current_candidate
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select

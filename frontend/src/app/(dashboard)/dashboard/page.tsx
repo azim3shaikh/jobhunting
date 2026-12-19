@@ -17,7 +17,7 @@ import {
   ClipboardList,
   User,
 } from 'lucide-react';
-import { formatRelativeTime } from '@/lib/utils';
+import { cn, formatRelativeTime } from '@/lib/utils';
 import { AnalyticsOverview } from '@/types/api';
 
 const statCards = [

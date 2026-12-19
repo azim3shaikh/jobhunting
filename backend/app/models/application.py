@@ -1,7 +1,7 @@
 """Application models."""
 
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -52,7 +52,7 @@ class Application(Base):
     source: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)  # manual, linkedin_easy_apply, company_portal, email, api
     external_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     external_status: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    metadata: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
+    extra_metadata: Mapped[Optional[dict]] = mapped_column("metadata", JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
@@ -86,7 +86,7 @@ class ApplicationTimeline(Base):
     status: Mapped[str] = mapped_column(String(30), nullable=False)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     changed_by: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)  # user, system, automation, external
-    metadata: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
+    extra_metadata: Mapped[Optional[dict]] = mapped_column("metadata", JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     # Relationships

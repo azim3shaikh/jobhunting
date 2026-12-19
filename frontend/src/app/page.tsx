@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Briefcase, Target, FileText, Zap, Shield, Users, ArrowRight } from 'lucide-react';
 
 const features = [

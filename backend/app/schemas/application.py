@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import List, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import AliasChoices, BaseModel, Field, ConfigDict
 
 
 # ============================================================
@@ -21,7 +21,7 @@ class ApplicationBase(BaseModel):
     source: Optional[str] = Field(None, pattern="^(manual|linkedin_easy_apply|company_portal|email|api)$")
     external_id: Optional[str] = Field(None, max_length=255)
     external_status: Optional[str] = Field(None, max_length=100)
-    metadata: Optional[dict] = None
+    metadata: Optional[dict] = Field(default=None, validation_alias=AliasChoices("metadata", "extra_metadata"))
 
 
 class ApplicationCreate(ApplicationBase):
@@ -41,7 +41,7 @@ class ApplicationUpdate(BaseModel):
     source: Optional[str] = Field(None, pattern="^(manual|linkedin_easy_apply|company_portal|email|api)$")
     external_id: Optional[str] = Field(None, max_length=255)
     external_status: Optional[str] = Field(None, max_length=100)
-    metadata: Optional[dict] = None
+    metadata: Optional[dict] = Field(default=None, validation_alias=AliasChoices("metadata", "extra_metadata"))
 
 
 class ApplicationResponse(ApplicationBase):
@@ -73,7 +73,7 @@ class ApplicationTimelineBase(BaseModel):
     status: str
     notes: Optional[str] = None
     changed_by: Optional[str] = Field(None, pattern="^(user|system|automation|external)$")
-    metadata: Optional[dict] = None
+    metadata: Optional[dict] = Field(default=None, validation_alias=AliasChoices("metadata", "extra_metadata"))
 
 
 class ApplicationTimelineCreate(ApplicationTimelineBase):
